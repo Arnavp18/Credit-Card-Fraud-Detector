@@ -1,12 +1,3 @@
-"""
-app.py
-
-Streamlit dashboard for the Credit Card Fraud Detector.
-
-Run with:
-    streamlit run app/app.py
-"""
-
 import os
 import sys
 
@@ -20,6 +11,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from src.evaluate import threshold_sweep
 from src.predict import predict_transaction, risk_level
+from src.preprocessing import add_engineered_features
 
 st.set_page_config(
     page_title="Credit Card Fraud Monitor",
@@ -45,6 +37,10 @@ def load_scored_data(_model, _scaler, sample_size: int = 20000):
     df = pd.read_csv(DATA_PATH)
     if len(df) > sample_size:
         df = df.sample(sample_size, random_state=42)
+
+    # Must match the feature engineering applied during training
+    # (see src/preprocessing.py: prepare_dataset -> add_engineered_features)
+    df = add_engineered_features(df)
 
     feature_cols = list(getattr(_model, "feature_names_in_", df.drop(columns=["Class"]).columns))
     X = df[feature_cols].copy()
@@ -150,3 +146,4 @@ with tab_single:
         st.progress(min(prob, 1.0))
         st.write(f"**Risk Level:** {level}")
         st.write(f"**Recommendation:** {result['recommended_action']}")
+
